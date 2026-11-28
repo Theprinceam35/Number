@@ -1,0 +1,3 @@
+var C='numbers-v3',F=["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "audio/bravo.mp3", "audio/bravo2.mp3", "audio/collect.mp3", "audio/fingers.mp3", "audio/group.mp3", "audio/hello.mp3", "audio/howmany.mp3", "audio/n0.mp3", "audio/n1.mp3", "audio/n10.mp3", "audio/n2.mp3", "audio/n3.mp3", "audio/n4.mp3", "audio/n5.mp3", "audio/n6.mp3", "audio/n7.mp3", "audio/n8.mp3", "audio/n9.mp3", "audio/raise.mp3", "audio/retry.mp3", "audio/where.mp3"];
+self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(F)}));self.skipWaiting()});
+self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request)}))});

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffa94d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>ألعاب الأرقام</title>
+<style>
+:root{--bg:#fff7e6;--card:#fff;--ink:#2b2b3a;--c1:#ff6b6b;--c2:#4dabf7;--c3:#51cf66;--c4:#9775fa;--c5:#f59f00;--accent:#ffa94d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f2030;--card:#2d2f45;--ink:#f4f4fa}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;text-align:center;user-select:none}
+.app{max-width:480px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:12px;min-height:100%}
+h1{margin:4px 0;font-size:26px}
+button{font:inherit;color:var(--ink)}
+.chips{display:flex;gap:8px;justify-content:center}
+.chips button,.tools button{border:0;border-radius:14px;padding:10px 16px;background:var(--card);font-size:16px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.chips button.on{background:var(--accent);color:#222;font-weight:700}
+.stars{font-size:26px;min-height:34px;letter-spacing:4px}
+.q{background:var(--card);border-radius:22px;padding:16px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.t{font-size:24px;font-weight:700}
+.w{font-size:40px;font-weight:800;color:var(--c1)}
+.dg{font-size:84px;font-weight:800;color:var(--c2);line-height:1}
+.items{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:44px;line-height:1.1}
+.hands{display:flex;gap:6px;justify-content:center}
+.hands svg{width:130px;height:auto}
+.hands.sm svg{width:78px}
+.hands svg .f{cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.opts button.n{font-size:68px;font-weight:800;border:0;border-radius:22px;padding:14px 0;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.opts button.n:nth-child(1){background:var(--c1)}
+.opts button.n:nth-child(2){background:var(--c2)}
+.opts button.n:nth-child(3){background:var(--c3)}
+.opts button.g{background:var(--card);border:4px solid var(--accent);border-radius:20px;padding:8px;min-height:110px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;align-content:center;font-size:28px;line-height:1.1}
+.opts button:active{transform:translateY(4px)}
+.pick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pick button{font-size:40px;border:0;border-radius:16px;background:var(--card);padding:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.pick button.used{opacity:.2}
+.basket{font-size:34px;min-height:48px;background:var(--card);border-radius:18px;padding:6px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;align-items:center}
+.menu{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.menu button{border:0;border-radius:22px;padding:18px;font-size:24px;font-weight:800;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pop{animation:pp .5s}@keyframes pp{50%{transform:scale(1.2)}}
+.msg{font-size:26px;font-weight:700;min-height:36px}
+.tools{display:flex;gap:8px;justify-content:center}
+.win{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:5}
+.win>div{background:var(--card);border-radius:26px;padding:28px;font-size:30px;font-weight:800}
+.win .big{font-size:80px}
+.win button{margin-top:14px;font-size:22px;border:0;border-radius:16px;padding:12px 26px;background:var(--c3);color:#fff}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="win" id="win"><div><div class="big">🎉🏆🎉</div>أحسنت يا بطل!<br><button id="again">العب كمان</button></div></div>
+<script>
+var W=['صفر','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة'];
+var AR=['٠','١','٢','٣','٤','٥','٦','٧','٨','٩','١٠'];
+var EM=['🚗','🍎','🐱','⭐','🎈','🐟','🍪','🐥'];
+var max=3,stars=0,target=1,useAr=true,locked=false,game=null,got=0,up=[],ctx=null,cur=null,seq=0;
+var $=function(i){return document.getElementById(i)};
+function rnd(n){return Math.floor(Math.random()*n)}
+function D(n){return useAr?AR[n]:String(n)}
+function shuf(a){return a.sort(function(){return Math.random()-.5})}
+
+/* ---------- sound: Arabic voice files (audio/*.mp3) + simple effects ---------- */
+function src(n){return (window.AUD&&window.AUD[n])||'audio/'+n+'.mp3'}
+function say(list,cb){
+  var id=++seq,i=0;try{if(cur)cur.pause()}catch(e){}
+  (function step(){
+    if(id!==seq)return;
+    if(i>=list.length){if(cb)cb();return}
+    var a=new Audio(src(list[i++]));cur=a;a.onended=step;a.onerror=step;
+    var p=a.play();if(p&&p.catch)p.catch(step);
+  })();
+}
+function audio(){try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}catch(e){}return ctx}
+function tone(f,d,at,type){var c=audio();if(!c)return;try{var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function chime(){[523,659,784,1047].forEach(function(f,i){tone(f,.22,i*.1)})}
+function buzz(){tone(200,.25,0,'triangle')}
+function sayNum(){say(['n'+target])}
+
+/* ---------- hands ---------- */
+function hand(n,tapBase){
+  var h=[44,58,62,54,40],s='';
+  for(var i=0;i<5;i++){
+    var x=8+i*22,on=i<n,t=tapBase!==undefined?' class="f" onclick="tapF('+(tapBase+i)+')"':'';
+    if(tapBase!==undefined)on=up[tapBase+i];
+    var hh=on?h[i]:12;
+    s+='<rect'+t+' x="'+x+'" y="'+(66-hh)+'" width="19" height="'+(hh+14)+'" rx="9.5" fill="#ffc9a0" stroke="#c98a5c" stroke-width="2"/>';
+  }
+  return '<svg viewBox="0 0 120 130"><rect x="8" y="62" width="103" height="62" rx="26" fill="#ffc9a0" stroke="#c98a5c" stroke-width="2"/>'+s+'</svg>';
+}
+function hands(n,sm){return '<div class="hands'+(sm?' sm':'')+'">'+(n>5?hand(5)+hand(n-5):hand(n))+'</div>'}
+function tapF(i){
+  if(locked)return;up[i]=!up[i];
+  var c=0;for(var k=0;k<10;k++)if(up[k])c++;
+  tone(440+c*50,.15);if(up[i])say(['n'+c]);
+  var hc=$('hc');hc.innerHTML=hand(0,0)+(max>5?hand(0,5):'');
+  if(c===target)good();
+}
+
+/* ---------- shared ---------- */
+function msg(t){var m=$('msg');if(m)m.textContent=t}
+function drawStars(){var s=$('stars');if(s)s.textContent='⭐'.repeat(stars)+'☆'.repeat(5-stars)}
+function chips(){return '<div class="chips">'+[3,5,10].map(function(m){return '<button class="'+(m===max?'on':'')+'" onclick="setMax('+m+')">١ – '+(m===10?'١٠':AR[m])+'</button>'}).join('')+'</div>'}
+function setMax(m){max=m;if(game){stars=0;next()}else menu()}
+function newTarget(){var o=target;do{target=1+rnd(max)}while(target===o&&max>1)}
+function three(){var p=[];for(var k=1;k<=max;k++)if(k!==target)p.push(k);return shuf([target].concat(shuf(p).slice(0,2)))}
+function good(el){locked=true;stars++;drawStars();if(el&&el.classList)el.classList.add('pop');msg('برافو! 🎉');chime();
+  setTimeout(function(){say([Math.random()<.5?'bravo':'bravo2'])},500);
+  if(stars>=5)setTimeout(function(){$('win').style.display='flex'},1800);else setTimeout(next,2400)}
+function bad(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');msg('جرّب مرة ثانية 💪');buzz();setTimeout(function(){say(['retry'])},300)}
+function emojiRow(n,e){var s='';for(var i=0;i<n;i++)s+='<span>'+e+'</span>';return s}
+function digitBtns(){three().forEach(function(n){var b=document.createElement('button');b.className='n';b.textContent=D(n);
+  b.onclick=function(){if(locked)return;if(n===target)good(b);else bad(b)};$('opts').appendChild(b)})}
+
+/* ---------- screens ---------- */
+function frame(inner){$('app').innerHTML='<h1>🔢 ألعاب الأرقام</h1>'+chips()+'<div class="stars" id="stars"></div>'+inner+
+ '<div class="msg" id="msg"></div><div class="tools"><button onclick="sayNum()">🔊 اسمع</button><button onclick="togDig()">123 / ١٢٣</button><button onclick="menu()">🏠 القائمة</button></div>';drawStars()}
+function togDig(){useAr=!useAr;if(game)next()}
+function menu(){game=null;seq++;$('app').innerHTML='<h1>🔢 ألعاب الأرقام</h1>'+chips()+'<div class="menu">'+
+ '<button style="background:var(--c1)" onclick="play(\'know\')">🔍 تعرّف على الرقم</button>'+
+ '<button style="background:var(--c2)" onclick="play(\'collect\')">🧺 اجمع العدد</button>'+
+ '<button style="background:var(--c3)" onclick="play(\'group\')">🎯 اختر المجموعة</button>'+
+ '<button style="background:var(--c4)" onclick="play(\'fing\')">🖐️ كم إصبع؟</button>'+
+ '<button style="background:var(--c5)" onclick="play(\'raise\')">✋ ارفع أصابعك</button></div>'}
+function play(g){game=g;stars=0;next()}
+function next(){locked=false;newTarget();({know:know,collect:collect,group:group,fing:fing,raise:raise})[game]()}
+
+function know(){
+  var find=rnd(2)===0,q;
+  if(find){q='<div class="t">وين الرقم؟</div><div class="w">'+W[target]+'</div>'}
+  else{q='<div class="t">كم عددهم؟</div><div class="items">'+emojiRow(target,EM[rnd(EM.length)])+'</div>'}
+  frame('<div class="q">'+q+'</div><div class="opts" id="opts"></div>');digitBtns();
+  say(find?['where','n'+target]:['howmany']);
+}
+function collect(){
+  got=0;var e=EM[rnd(EM.length)],it='';
+  for(var i=0;i<10;i++)it+='<button id="i'+i+'" onclick="take('+i+')">'+e+'</button>';
+  frame('<div class="q"><div class="t">اجمع</div><div class="dg">'+D(target)+'</div>'+hands(target,1)+'</div><div class="pick">'+it+'</div><div class="basket" id="bk">🧺</div>');
+  window._e=e;say(['collect','n'+target]);
+}
+function take(i){
+  if(locked)return;var b=$('i'+i);if(b.classList.contains('used'))return;
+  b.classList.add('used');got++;tone(440+got*50,.15);if(got<=10)say(['n'+got]);
+  $('bk').innerHTML=emojiRow(got,window._e)+' <b>'+D(got)+'</b>';
+  if(got===target)good($('bk'));
+}
+function group(){
+  frame('<div class="q"><div class="t">أي مجموعة فيها</div><div class="dg">'+D(target)+'</div></div><div class="opts" id="opts"></div>');
+  var e=EM[rnd(EM.length)];
+  three().forEach(function(n){var b=document.createElement('button');b.className='g';b.innerHTML=emojiRow(n,e);
+    b.onclick=function(){if(locked)return;if(n===target)good(b);else bad(b)};$('opts').appendChild(b)});
+  say(['group','n'+target]);
+}
+function fing(){
+  frame('<div class="q"><div class="t">كم إصبع؟</div>'+hands(target)+'</div><div class="opts" id="opts"></div>');digitBtns();
+  say(['fingers']);
+}
+function raise(){
+  up=[];for(var i=0;i<10;i++)up.push(false);
+  frame('<div class="q"><div class="t">ارفع أصابعك</div><div class="dg">'+D(target)+'</div><div class="hands" id="hc">'+hand(0,0)+(max>5?hand(0,5):'')+'</div></div>');
+  say(['raise','n'+target]);
+}
+
+$('again').onclick=function(){$('win').style.display='none';stars=0;next()};
+$('app').innerHTML='<h1>🔢 ألعاب الأرقام</h1><div class="menu"><button style="background:var(--c1);font-size:34px;padding:30px" id="go">▶ ابدأ اللعب</button></div>';
+$('go').onclick=function(){audio();tone(660,.12);menu();say(['hello'])};
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+</script>
+</body>
+</html>
